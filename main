@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html class="dark" lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "tertiary": "#eec209","surface-variant": "#353534","on-tertiary-container": "#4e3d00",
+        "surface-dim": "#131313","on-error-container": "#ffdad6","surface-container-lowest": "#0e0e0e",
+        "on-background": "#e5e2e1","surface-container": "#201f1f","primary-fixed": "#cce5ff",
+        "secondary": "#4ae183","on-primary-fixed-variant": "#004b73","on-primary-container": "#002d47",
+        "error": "#ffb4ab","outline-variant": "#3f4850","inverse-primary": "#006397",
+        "inverse-on-surface": "#313030","error-container": "#93000a","tertiary-fixed": "#ffe084",
+        "on-secondary-fixed-variant": "#005228","on-tertiary-fixed-variant": "#574500",
+        "on-tertiary-fixed": "#231b00","secondary-fixed": "#6bfe9c","on-surface-variant": "#bfc7d2",
+        "surface-tint": "#92ccff","on-error": "#690005","surface-container-low": "#1c1b1b",
+        "on-primary": "#003351","surface-container-highest": "#353534","outline": "#89929b",
+        "on-secondary-fixed": "#00210c","on-secondary": "#003919","background": "#131313",
+        "primary-fixed-dim": "#92ccff","primary-container": "#3498db","on-secondary-container": "#00431f",
+        "on-tertiary": "#3c2f00","surface": "#131313","secondary-container": "#06bb63",
+        "primary": "#92ccff","on-surface": "#e5e2e1","tertiary-container": "#cea700",
+        "on-primary-fixed": "#001d31","inverse-surface": "#e5e2e1","surface-container-high": "#2a2a2a",
+        "surface-bright": "#393939","secondary-fixed-dim": "#4ae183","tertiary-fixed-dim": "#eec209"
+      },
+      borderRadius: { DEFAULT:"0.125rem",lg:"0.25rem",xl:"0.5rem",full:"0.75rem" },
+      fontFamily: { headline:["Space Grotesk"],body:["Inter"],label:["Inter"] }
+    }
+  }
+}
+</script>
+<title>Luminous — Análise de Energia</title>
+<style>
+  .material-symbols-outlined { font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24; }
+  .filled-icon { font-variation-settings:'FILL' 1; }
+  body { font-family:'Inter',sans-serif; background-color:#131313; color:#e5e2e1; }
+  h1,h2,h3,.display-metric { font-family:'Space Grotesk',sans-serif; }
+  ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:#353534; border-radius:10px; }
+
+  /* Page transitions */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* Skeleton loader */
+  @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+  .skeleton { background:linear-gradient(90deg,#1c1b1b 25%,#2a2a2a 50%,#1c1b1b 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:4px; }
+
+  /* Bar chart animation */
+  @keyframes growUp { from{height:0} to{height:var(--h)} }
+  .bar-anim { animation:growUp 0.6s ease-out forwards; }
+
+  /* Pulse dot */
+  @keyframes pulse2 { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(0.8)} }
+  .pulse-dot { animation:pulse2 2s infinite; }
+
+  /* Chat bubble entrance */
+  @keyframes slideIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .msg-enter { animation:slideIn 0.25s ease-out; }
+
+  /* Spinner */
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .spinner { animation:spin 0.8s linear infinite; border-top-color:transparent!important; }
+
+  /* Token modal */
+  .modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:center;justify-content:center; }
+
+  /* Typing indicator */
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+  .typing-dot { width:6px;height:6px;border-radius:50%;background:#4ae183;animation:bounce 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay:0.2s; }
+  .typing-dot:nth-child(3) { animation-delay:0.4s; }
+
+  .glass-panel { background:rgba(57,57,57,0.4);backdrop-filter:blur(20px); }
+  
+  .nav-active { color:#34d399!important;font-weight:700!important;border-right:2px solid #34d399;background:rgba(52,211,153,0.05); }
+</style>
+</head>
+<body class="bg-background text-on-surface">
+
+<!-- ═══════════════════════════════════════════════════════ TOKEN MODAL -->
+<div id="tokenModal" class="modal-overlay">
+  <div class="bg-surface-container-low rounded-xl p-8 w-full max-w-md mx-4 border border-outline-variant/20">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="w-10 h-10 bg-primary-container rounded-lg flex items-center justify-center">
+        <span class="material-symbols-outlined text-on-primary-container filled-icon">bolt</span>
+      </div>
+      <div>
+        <h2 class="text-xl font-bold font-headline text-neutral-50">IFES - Energy IA</h2>
+        <p class="text-xs text-neutral-500">Configure sua chave API</p>
+      </div>
+    </div>
+    <p class="text-sm text-on-surface-variant mb-6 leading-relaxed">
+      Para analisar suas contas de energia com IA, insira sua chave da <span class="text-primary font-semibold">API</span>. A chave fica salva apenas no seu navegador.
+    </p>
+    <div class="space-y-3">
+      <input id="tokenInput" type="password" placeholder="AIza..." 
+        class="w-full bg-surface-container border border-outline-variant/30 rounded-lg px-4 py-3 text-sm text-on-surface focus:ring-1 focus:ring-primary/50 focus:outline-none placeholder:text-neutral-600"/>
+      <div id="tokenError" class="hidden text-xs text-error px-1">Chave inválida. Verifique e tente novamente.</div>
+      <button onclick="saveToken()" 
+        class="w-full py-3 bg-primary-container text-on-primary-container rounded-lg font-bold text-sm hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+        <span class="material-symbols-outlined text-sm filled-icon">key</span>
+        Salvar e Continuar
+      </button>
+      <button onclick="document.getElementById('tokenModal').style.display='none'" 
+        class="w-full py-3 text-neutral-500 text-sm hover:text-neutral-300 transition-colors">
+        Continuar sem IA (modo demo)
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SIDEBAR -->
+<aside class="fixed left-0 top-0 h-full flex flex-col py-8 bg-neutral-950 w-72 z-50">
+  <div class="px-8 mb-12">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center overflow-hidden p-1">
+        <img 
+          src="https://upload.wikimedia.org/wikipedia/commons/a/a0/Ifes_Logo.svg" 
+          alt="Logo IFES"
+          class="w-full h-full object-contain"
+        >
+      </div>
+      <div>
+        <h2 class="text-2xl font-bold tracking-tighter text-neutral-50 font-headline">IFES - Energy IA</h2>
+        <p class="text-[10px] uppercase tracking-[0.2em] text-neutral-500 font-bold">Mestrado em Eng. Aut</p>
+      </div>
+    </div>
+  </div>
+  <nav class="flex-1 px-4 space-y-1">
+    <a onclick="showPage('dashboard')" class="nav-item flex items-center gap-4 px-4 py-3 text-neutral-500 font-medium hover:bg-neutral-900 hover:text-neutral-100 transition-all duration-200 cursor-pointer rounded-xl" data-page="dashboard">
+      <span class="material-symbols-outlined">dashboard</span>
+      <span class="font-headline tracking-tight">Painel de Controle</span>
+    </a>
+    <a onclick="showPage('analise')" class="nav-item flex items-center gap-4 px-4 py-3 text-neutral-500 font-medium hover:bg-neutral-900 hover:text-neutral-100 transition-all duration-200 cursor-pointer rounded-xl" data-page="analise">
+      <span class="material-symbols-outlined">insights</span>
+      <span class="font-headline tracking-tight">Análise de Energia</span>
+    </a>
+    <a onclick="showPage('chat')" class="nav-item flex items-center gap-4 px-4 py-3 text-neutral-500 font-medium hover:bg-neutral-900 hover:text-neutral-100 transition-all duration-200 cursor-pointer rounded-xl" data-page="chat">
+      <span class="material-symbols-outlined">auto_awesome</span>
+      <span class="font-headline tracking-tight">Assistente IA</span>
+    </a>
+    <a onclick="showPage('historico')" class="nav-item flex items-center gap-4 px-4 py-3 text-neutral-500 font-medium hover:bg-neutral-900 hover:text-neutral-100 transition-all duration-200 cursor-pointer rounded-xl" data-page="historico">
+      <span class="material-symbols-outlined">receipt_long</span>
+      <span class="font-headline tracking-tight">Histórico de Faturas</span>
+    </a>
+    <a onclick="showPage('alertas')" class="nav-item flex items-center gap-4 px-4 py-3 text-neutral-500 font-medium hover:bg-neutral-900 hover:text-neutral-100 transition-all duration-200 cursor-pointer rounded-xl" data-page="alertas">
+      <span class="material-symbols-outlined">warning</span>
+      <span class="font-headline tracking-tight">Multas &amp; Alertas</span>
+    </a>
+  </nav>
+  <div class="px-6 mt-4 space-y-3">
+    <!-- Upload trigger in sidebar -->
+    <div id="sidebarDrop" onclick="document.getElementById('mainFileInput').click()"
+      class="border border-dashed border-outline-variant/30 rounded-xl p-4 text-center cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all group">
+      <span class="material-symbols-outlined text-neutral-600 group-hover:text-primary transition-colors">upload_file</span>
+      <p class="text-[10px] text-neutral-600 group-hover:text-neutral-400 transition-colors mt-1">Soltar PDF aqui</p>
+    </div>
+    <button onclick="document.getElementById('tokenModal').style.display='flex'"
+      class="w-full py-3 bg-surface-container text-neutral-500 rounded-xl text-xs font-bold border border-outline-variant/10 hover:bg-surface-bright transition-all flex items-center justify-center gap-2">
+      <span class="material-symbols-outlined text-sm">key</span> API Key
+    </button>
+  </div>
+</aside>
+
+<!-- Hidden file input -->
+<input type="file" id="mainFileInput" accept=".pdf" multiple style="display:none">
+
+<!-- ═══════════════════════════════════════════════════════ HEADER -->
+<header class="flex items-center justify-between px-12 sticky top-0 z-40 ml-72 h-20 w-full bg-neutral-950/80 backdrop-blur-xl">
+  <div class="flex items-center gap-8 flex-1">
+    <h1 id="pageTitle" class="text-xl font-black text-neutral-50 font-headline">Painel de Controle</h1>
+    <div class="relative w-72">
+      <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 text-sm">search</span>
+      <input class="w-full bg-neutral-900 border-none rounded-lg py-2 pl-10 text-sm text-neutral-300 focus:ring-1 focus:ring-primary/50 focus:outline-none" placeholder="Pesquisar faturas..." type="text"/>
+    </div>
+  </div>
+  <div class="flex items-center gap-4">
+    <button onclick="document.getElementById('mainFileInput').click()"
+      class="flex items-center gap-2 px-4 py-2 bg-primary-container text-on-primary-container rounded-lg font-bold text-xs hover:opacity-90 active:scale-95 transition-all">
+      <span class="material-symbols-outlined text-sm">upload_file</span>
+      Importar PDF
+    </button>
+    <div class="flex items-center gap-2 pl-4 border-l border-neutral-800">
+      <div class="text-right">
+        <p class="text-xs font-bold text-neutral-200">Engenheiro Chefe</p>
+        <p class="text-[10px] text-primary">Administrador</p>
+      </div>
+      <div class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center">
+        <span class="material-symbols-outlined text-on-primary-container text-sm filled-icon">person</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ MAIN CONTENT -->
+<main class="ml-72">
+
+<!-- ─────────────────────────── PAGE: DASHBOARD -->
+<div id="page-dashboard" class="page active p-12 space-y-10">
+
+  <!-- Hero KPIs -->
+  <section class="grid grid-cols-3 gap-6">
+    <div class="bg-surface-container-low p-8 rounded-xl relative overflow-hidden group">
+      <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+        <span class="material-symbols-outlined text-8xl">description</span>
+      </div>
+      <p class="text-xs uppercase tracking-widest text-neutral-500 font-bold mb-2">Contas Analisadas</p>
+      <h2 class="text-6xl font-bold font-headline" id="kpi-total">0</h2>
+      <div class="mt-4 flex items-center gap-2 text-secondary text-sm">
+        <span class="material-symbols-outlined text-sm">history</span>
+        <span id="kpi-period">Nenhuma ainda</span>
+      </div>
+    </div>
+    <div class="bg-surface-container-low p-8 rounded-xl relative overflow-hidden group">
+      <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+        <span class="material-symbols-outlined text-8xl">payments</span>
+      </div>
+      <p class="text-xs uppercase tracking-widest text-neutral-500 font-bold mb-2">Valor Total Pago</p>
+      <div class="flex items-baseline gap-1">
+        <span class="text-xl font-medium text-neutral-400">R$</span>
+        <h2 class="text-5xl font-bold font-headline" id="kpi-total-val">0,00</h2>
+      </div>
+      <div class="mt-4 flex items-center gap-2 text-sm" id="kpi-val-delta">
+        <span class="material-symbols-outlined text-sm text-neutral-500">remove</span>
+        <span class="text-neutral-500">Aguardando dados</span>
+      </div>
+    </div>
+    <div class="bg-surface-container-low p-8 rounded-xl relative overflow-hidden group">
+      <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+        <span class="material-symbols-outlined text-8xl">bolt</span>
+      </div>
+      <p class="text-xs uppercase tracking-widest text-neutral-500 font-bold mb-2">Consumo Médio</p>
+      <div class="flex items-baseline gap-1">
+        <h2 class="text-6xl font-bold text-primary font-headline" id="kpi-avg-kwh">—</h2>
+        <span class="text-xl font-medium text-neutral-400">kWh</span>
+      </div>
+      <div class="mt-4 flex items-center gap-2 text-sm" id="kpi-kwh-delta">
+        <span class="material-symbols-outlined text-sm text-neutral-500">remove</span>
+        <span class="text-neutral-500">Aguardando dados</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Charts + Right panel -->
+  <section class="grid grid-cols-12 gap-6">
+    <div class="col-span-8 bg-surface-container-low p-8 rounded-xl">
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h3 class="text-xl font-bold font-headline">Consumo Mensal (kWh)</h3>
+          <p class="text-sm text-neutral-500">Histórico por período de fatura</p>
+        </div>
+        <div class="flex gap-2">
+          <span class="px-3 py-1 bg-primary-container text-on-primary-container rounded text-[10px] font-bold uppercase tracking-tighter">kWh</span>
+          <span id="toggleValBtn" onclick="toggleChart()" class="px-3 py-1 bg-surface-container-highest rounded text-[10px] font-bold uppercase tracking-tighter cursor-pointer hover:bg-surface-bright transition-colors">R$</span>
+        </div>
+      </div>
+      <div id="barChart" class="h-56 flex items-end justify-around gap-3 px-2">
+        <div class="text-center text-neutral-600 text-sm w-full flex items-center justify-center h-full">
+          <div class="space-y-2 text-center">
+            <span class="material-symbols-outlined text-3xl text-neutral-700">bar_chart</span>
+            <p class="text-xs">Importe faturas para visualizar</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-span-4 flex flex-col gap-6">
+      <!-- Multas card -->
+      <div class="bg-surface-container-high p-6 rounded-xl border-l-4 border-error">
+        <div class="flex items-start gap-4">
+          <div class="p-2 bg-error/10 rounded-lg">
+            <span class="material-symbols-outlined text-error filled-icon">warning</span>
+          </div>
+          <div class="flex-1">
+            <h4 class="font-bold text-on-surface mb-1">Multas Detectadas</h4>
+            <p class="text-3xl font-bold font-headline text-error" id="kpi-fines">0</p>
+            <p class="text-xs text-neutral-500 mt-1" id="kpi-fines-total">R$ 0,00 no período</p>
+          </div>
+        </div>
+      </div>
+      <!-- Comparativo card -->
+      <div class="bg-surface-container-low p-6 rounded-xl">
+        <h3 class="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-5">Variações</h3>
+        <div class="space-y-5">
+          <div>
+            <div class="flex justify-between text-xs mb-2">
+              <span class="text-neutral-300 flex items-center gap-1">
+                <span class="material-symbols-outlined text-sm">calendar_today</span> vs. Mês Anterior
+              </span>
+              <span class="font-bold" id="mom-label">—</span>
+            </div>
+            <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+              <div id="mom-bar" class="h-full rounded-full transition-all duration-700" style="width:0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-2">
+              <span class="text-neutral-300 flex items-center gap-1">
+                <span class="material-symbols-outlined text-sm">event_repeat</span> vs. Ano Anterior
+              </span>
+              <span class="font-bold" id="yoy-label">—</span>
+            </div>
+            <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+              <div id="yoy-bar" class="h-full rounded-full transition-all duration-700" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent bills -->
+  <section class="bg-surface-container-low p-8 rounded-xl">
+    <div class="flex items-center justify-between mb-6">
+      <h3 class="text-xl font-bold font-headline">Faturas Recentes</h3>
+      <button onclick="showPage('historico')" class="text-xs text-primary hover:underline">Ver todas</button>
+    </div>
+    <div id="recentBills">
+      <div class="text-center py-10 text-neutral-600">
+        <span class="material-symbols-outlined text-4xl">receipt_long</span>
+        <p class="text-sm mt-2">Nenhuma fatura importada ainda.<br>Clique em "Importar PDF" para começar.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ─────────────────────────── PAGE: ANÁLISE -->
+<div id="page-analise" class="page p-12 space-y-10">
+  <section class="flex justify-between items-end">
+    <div class="space-y-2">
+      <p class="text-primary font-medium tracking-[0.2em] uppercase text-xs">Centro de Diagnóstico</p>
+      <h2 class="text-4xl font-bold tracking-tight font-headline">Análise de Desempenho</h2>
+    </div>
+  </section>
+
+  <!-- Bento Grid -->
+  <section class="grid grid-cols-12 gap-6">
+    <div class="col-span-4 bg-surface-container-high p-8 rounded-xl flex flex-col justify-between">
+      <div>
+        <div class="flex justify-between items-start">
+          <span class="material-symbols-outlined text-primary-fixed text-3xl">show_chart</span>
+          <div id="variacao-badge" class="bg-surface-container-highest px-3 py-1 rounded-full flex items-center gap-1">
+            <span class="material-symbols-outlined text-neutral-500 text-xs">remove</span>
+            <span class="text-neutral-500 text-xs font-bold">—</span>
+          </div>
+        </div>
+        <h4 class="text-on-surface-variant font-label text-xs uppercase tracking-widest mt-6">Variação de Consumo</h4>
+        <p class="display-metric text-5xl font-bold mt-2"><span id="analise-kwh">—</span><span class="text-lg font-light text-on-surface-variant ml-2">kWh</span></p>
+      </div>
+      <p class="text-xs text-on-surface-variant mt-8 leading-relaxed" id="analise-kwh-desc">Importe faturas para ver a variação.</p>
+    </div>
+
+    <div class="col-span-4 bg-surface-container-high p-8 rounded-xl">
+      <div class="flex justify-between items-start">
+        <span class="material-symbols-outlined text-tertiary text-3xl">warning</span>
+        <span class="text-xs font-bold text-on-surface-variant" id="analise-fatura-ref">—</span>
+      </div>
+      <h4 class="text-on-surface-variant font-label text-xs uppercase tracking-widest mt-6">Multas Pagas</h4>
+      <p class="display-metric text-5xl font-bold mt-2">R$ <span id="analise-multa-total">0,00</span></p>
+      <div id="analise-multas-list" class="mt-6 space-y-2">
+        <p class="text-xs text-neutral-600">Nenhuma multa detectada.</p>
+      </div>
+    </div>
+
+    <div class="col-span-4 bg-surface-container-high p-8 rounded-xl">
+      <h4 class="text-on-surface-variant font-label text-xs uppercase tracking-widest">Linha do Tempo</h4>
+      <div id="analise-timeline" class="mt-6 space-y-3">
+        <p class="text-xs text-neutral-600">Importe faturas para visualizar.</p>
+      </div>
+    </div>
+
+    <div class="col-span-12 bg-surface-container-highest p-8 rounded-xl flex items-center gap-10 relative overflow-hidden">
+      <div class="absolute -right-10 -top-10 w-60 h-60 bg-secondary/5 blur-[80px] rounded-full"></div>
+      <div class="flex-shrink-0 w-20 h-20 bg-secondary/10 flex items-center justify-center rounded-full">
+        <span class="material-symbols-outlined text-secondary text-4xl filled-icon">auto_awesome</span>
+      </div>
+      <div class="flex-1 space-y-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-secondary uppercase tracking-widest">Insight da IA</span>
+          <span class="px-2 py-0.5 rounded bg-secondary/20 text-secondary text-[10px] font-black uppercase">IFES</span>
+        </div>
+        <h3 class="text-xl font-bold font-headline" id="insight-title">Aguardando análise...</h3>
+        <p class="text-on-surface-variant text-sm max-w-3xl leading-relaxed" id="insight-text">Importe faturas em PDF e a IA irá gerar recomendações personalizadas de economia.</p>
+      </div>
+      <div class="flex-shrink-0">
+        <button onclick="generateInsight()" 
+          class="bg-secondary text-on-secondary px-6 py-3 rounded-xl font-bold text-sm flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-xl shadow-secondary/20">
+          <span class="material-symbols-outlined text-sm">auto_fix_high</span>
+          Em breve
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparativo anual -->
+  <section class="bg-surface-container-low rounded-xl p-8">
+    <div class="flex justify-between items-start mb-8">
+      <div>
+        <h3 class="text-xl font-bold font-headline">Comparativo de Consumo</h3>
+        <p class="text-on-surface-variant text-sm mt-1">kWh mensal — ano atual vs. ano anterior</p>
+      </div>
+      <div class="flex gap-4">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-primary"></span>
+          <span class="text-xs text-on-surface-variant">Ano Atual</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-outline-variant"></span>
+          <span class="text-xs text-on-surface-variant">Ano Anterior</span>
+        </div>
+      </div>
+    </div>
+    <div id="yoyChart" class="h-64 flex items-end justify-around gap-2 px-4">
+      <div class="text-center text-neutral-600 text-sm w-full flex items-center justify-center h-full">
+        <p class="text-xs">Dados comparativos aparecerão aqui</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ─────────────────────────── PAGE: CHAT -->
+<div id="page-chat" class="page" style="height:calc(100vh - 80px);display:none;flex-direction:column;">
+  <div class="grid grid-cols-12 h-full">
+    <!-- Chat main -->
+    <section class="col-span-8 flex flex-col border-r border-outline-variant/10 h-full">
+      <div class="p-6 border-b border-outline-variant/10 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center">
+          <span class="material-symbols-outlined text-secondary filled-icon text-sm">auto_awesome</span>
+        </div>
+        <div>
+          <p class="text-sm font-bold text-on-surface">IFES AI</p>
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-secondary pulse-dot"></span>
+            <span class="text-[10px] text-neutral-500">Powered by Ralf, Brenda, Patrick</span>
+          </div>
+        </div>
+        <div class="ml-auto">
+          <button onclick="clearChat()" class="text-xs text-neutral-600 hover:text-neutral-400 transition-colors flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm">refresh</span> Limpar
+          </button>
+        </div>
+      </div>
+
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-6 space-y-6">
+        <div class="flex gap-4 items-start max-w-[85%] msg-enter">
+          <div class="w-9 h-9 rounded-lg bg-surface-container-highest flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-secondary filled-icon text-sm">auto_awesome</span>
+          </div>
+          <div class="bg-surface-container-low p-5 rounded-xl rounded-tl-none">
+            <p class="text-on-surface text-sm leading-relaxed">Olá! Sou o <strong>IFES AI</strong>, seu assistente de análise de energia. Posso analisar suas faturas de luz, identificar padrões de consumo, detectar cobranças indevidas e sugerir economias. Envie um PDF de conta de energia ou me faça uma pergunta!</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="typingIndicator" class="hidden px-6 py-3">
+        <div class="flex gap-4 items-start max-w-[85%]">
+          <div class="w-9 h-9 rounded-lg bg-surface-container-highest flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-secondary filled-icon text-sm">auto_awesome</span>
+          </div>
+          <div class="bg-surface-container-low px-5 py-4 rounded-xl rounded-tl-none flex items-center gap-1.5">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-outline-variant/10">
+        <div class="bg-surface-container-high/60 backdrop-blur-xl rounded-2xl p-3 border border-outline-variant/10">
+          <div class="flex items-center gap-3">
+            <button onclick="document.getElementById('chatFileInput').click()" 
+              class="w-9 h-9 flex items-center justify-center text-neutral-400 hover:bg-neutral-800 rounded-lg transition-colors shrink-0">
+              <span class="material-symbols-outlined text-sm">attach_file</span>
+            </button>
+            <input type="file" id="chatFileInput" accept=".pdf" style="display:none">
+            <input id="chatInput" type="text" 
+              class="flex-1 bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-neutral-500 text-sm focus:outline-none"
+              placeholder="Pergunte sobre sua conta de energia..."/>
+            <button onclick="sendChat()" 
+              class="bg-primary-container text-on-primary-container px-5 py-2 rounded-xl font-bold text-sm hover:opacity-90 active:scale-95 transition-all flex items-center gap-2 shrink-0">
+              <span>Enviar</span>
+              <span class="material-symbols-outlined text-sm">send</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex gap-2 mt-3 flex-wrap">
+          <button onclick="quickPrompt('Qual mês tive maior consumo?')" class="text-[10px] px-3 py-1.5 bg-surface-container rounded-full text-neutral-500 hover:text-neutral-300 hover:bg-surface-container-high transition-all">Maior consumo?</button>
+          <button onclick="quickPrompt('Tive alguma multa nas faturas?')" class="text-[10px] px-3 py-1.5 bg-surface-container rounded-full text-neutral-500 hover:text-neutral-300 hover:bg-surface-container-high transition-all">Verificar multas</button>
+          <button onclick="quickPrompt('Como posso reduzir minha conta de energia?')" class="text-[10px] px-3 py-1.5 bg-surface-container rounded-full text-neutral-500 hover:text-neutral-300 hover:bg-surface-container-high transition-all">Dicas de economia</button>
+          <button onclick="quickPrompt('Compare o consumo deste mês com o anterior')" class="text-[10px] px-3 py-1.5 bg-surface-container rounded-full text-neutral-500 hover:text-neutral-300 hover:bg-surface-container-high transition-all">Comparar meses</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right context panel -->
+    <aside class="col-span-4 p-6 space-y-5 overflow-y-auto">
+      <div class="bg-surface-container-low rounded-xl overflow-hidden">
+        <div class="p-5 bg-surface-container-high/30 border-b border-outline-variant/10">
+          <h2 class="text-xs font-bold uppercase tracking-[0.1em] text-neutral-500">Faturas Carregadas</h2>
+        </div>
+        <div id="chatBillList" class="p-4 space-y-2">
+          <p class="text-xs text-neutral-600 py-2 text-center">Nenhuma fatura ainda</p>
+        </div>
+      </div>
+
+      <div class="bg-surface-container-low rounded-xl p-5">
+        <h3 class="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-4">Resumo Rápido</h3>
+        <div class="space-y-3" id="chatSummary">
+          <p class="text-xs text-neutral-600">Importe faturas para ver o resumo.</p>
+        </div>
+      </div>
+
+      <div class="p-5 bg-surface-container-high/20 rounded-xl border border-outline-variant/10">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="w-1.5 h-1.5 rounded-full bg-secondary pulse-dot"></span>
+          <span class="text-xs font-bold uppercase tracking-widest text-neutral-500">Sistema</span>
+        </div>
+        <div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+          <div class="h-full w-[94%] bg-secondary rounded-full shadow-[0_0_10px_#4ae183]"></div>
+        </div>
+        <p class="text-[10px] text-neutral-600 mt-2">API: <span id="apiStatus" class="text-neutral-500">Não configurada</span></p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ─────────────────────────── PAGE: HISTÓRICO -->
+<div id="page-historico" class="page p-12 space-y-8">
+  <section class="flex justify-between items-end">
+    <div class="space-y-1">
+      <p class="text-secondary font-bold tracking-[0.2em] text-[10px] uppercase">Registro Financeiro</p>
+      <h2 class="text-4xl font-headline font-bold text-on-surface tracking-tight">Histórico de Faturas</h2>
+    </div>
+    <button onclick="exportCSV()" class="flex items-center gap-2 px-5 py-2.5 bg-primary-container text-on-primary-container rounded-xl font-bold hover:opacity-90 transition-all text-sm">
+      <span class="material-symbols-outlined text-sm">file_download</span>
+      Exportar CSV
+    </button>
+  </section>
+
+  <div class="bg-surface-container-low rounded-xl overflow-hidden shadow-2xl shadow-black/40">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-surface-container-high/50">
+          <tr>
+            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Período</th>
+            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Consumo</th>
+            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">vs. Mês Ant.</th>
+            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">vs. Ano Ant.</th>
+            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">Valor (R$)</th>
+            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Multa</th>
+            <th class="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Bandeira</th>
+          </tr>
+        </thead>
+        <tbody id="historicoBody" class="divide-y divide-outline-variant/10">
+          <tr>
+            <td colspan="7" class="px-8 py-12 text-center text-neutral-600 text-sm">
+              <span class="material-symbols-outlined text-3xl block mb-2">receipt_long</span>
+              Importe faturas em PDF para construir seu histórico
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────── PAGE: ALERTAS -->
+<div id="page-alertas" class="page p-12 space-y-8">
+  <section>
+    <p class="text-error font-bold tracking-[0.2em] text-[10px] uppercase mb-2">Central de Atenção</p>
+    <h2 class="text-4xl font-headline font-bold">Multas &amp; Alertas</h2>
+  </section>
+  <div id="alertsContent">
+    <div class="bg-surface-container-low rounded-xl p-12 text-center text-neutral-600">
+      <span class="material-symbols-outlined text-4xl block mb-3">check_circle</span>
+      <p class="text-sm">Nenhum alerta no momento. Importe faturas para monitorar multas e irregularidades.</p>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════ PROCESSING TOAST -->
+<div id="toast" class="fixed bottom-6 right-6 z-100 hidden">
+  <div class="bg-surface-container-high border border-outline-variant/20 rounded-xl px-5 py-3 flex items-center gap-3 shadow-2xl">
+    <div class="w-4 h-4 rounded-full border-2 border-primary border-t-transparent spinner"></div>
+    <span id="toastMsg" class="text-sm text-on-surface">Processando...</span>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════ STATE
+const state = {
+  bills: [],
+  geminiKey: localStorage.getItem('luminous_gemini_key') || '',
+  chatHistory: [],
+  showingKwh: true
+};
+
+// ═══════════════════════════════════════════════════════ INIT
+window.addEventListener('DOMContentLoaded', () => {
+  if (state.geminiKey) {
+    document.getElementById('tokenModal').style.display = 'none';
+    document.getElementById('apiStatus').textContent = 'Configurada ✓';
+    document.getElementById('apiStatus').className = 'text-secondary';
+  }
+  showPage('dashboard');
+  document.getElementById('mainFileInput').addEventListener('change', e => {
+    [...e.target.files].forEach(f => processPDF(f));
+    e.target.value = '';
+  });
+  document.getElementById('chatFileInput').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    addChatMsg('user', `📎 Enviando fatura: <strong>${f.name}</strong>`);
+    processPDF(f, true);
+    e.target.value = '';
+  });
+  document.getElementById('chatInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) sendChat();
+  });
+
+  // Drag and drop on sidebar zone
+  const dz = document.getElementById('sidebarDrop');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor='#92ccff'; });
+  dz.addEventListener('dragleave', () => { dz.style.borderColor=''; });
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.style.borderColor='';
+    [...e.dataTransfer.files].filter(f=>f.type==='application/pdf').forEach(f=>processPDF(f));
+  });
+});
+
+// ═══════════════════════════════════════════════════════ TOKEN
+function saveToken() {
+  const val = document.getElementById('tokenInput').value.trim();
+  if (!val.startsWith('AIza') || val.length < 20) {
+    document.getElementById('tokenError').classList.remove('hidden');
+    return;
+  }
+  state.geminiKey = val;
+  localStorage.setItem('luminous_gemini_key', val);
+  document.getElementById('tokenModal').style.display = 'none';
+  document.getElementById('apiStatus').textContent = 'Configurada ✓';
+  document.getElementById('apiStatus').className = 'text-secondary';
+}
+
+// ═══════════════════════════════════════════════════════ NAVIGATION
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => { p.classList.remove('active'); p.style.display='none'; });
+  const pg = document.getElementById('page-' + name);
+  if (pg) {
+    if (name === 'chat') { pg.style.display='flex'; }
+    else { pg.classList.add('active'); pg.style.display='block'; }
+  }
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.remove('nav-active');
+    if (n.dataset.page === name) n.classList.add('nav-active');
+  });
+  const titles = { dashboard:'Painel de Controle', analise:'Análise de Energia', chat:'Assistente IA', historico:'Histórico de Faturas', alertas:'Multas & Alertas' };
+  document.getElementById('pageTitle').textContent = titles[name] || '';
+}
+
+// ═══════════════════════════════════════════════════════ GEMINI API
+async function callGemini(prompt, pdfBase64 = null) {
+  if (!state.geminiKey) return demoResponse(prompt);
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.geminiKey}`;
+
+  const parts = [];
+  if (pdfBase64) {
+    parts.push({ inlineData: { mimeType: 'application/pdf', data: pdfBase64 } });
+  }
+  parts.push({ text: prompt });
+
+  const body = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: { temperature: 0.3, maxOutputTokens: 2048 }
+  };
+
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json();
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
+function demoResponse(prompt) {
+  return 'Configure a chave Gemini API (botão API Key no menu lateral) para respostas com IA. No modo demo, posso mostrar dados das faturas importadas mas não posso gerar análises com IA.';
+}
+
+// ═══════════════════════════════════════════════════════ PDF PROCESSING
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = () => rej(new Error('Falha ao ler arquivo'));
+    r.readAsDataURL(file);
+  });
+}
+
+function extractJSON(raw) {
+  try { return JSON.parse(raw.trim()); } catch(e) {}
+  const s = raw.replace(/```json/gi,'').replace(/```/g,'').trim();
+  try { return JSON.parse(s); } catch(e) {}
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (m) try { return JSON.parse(m[0]); } catch(e) {}
+  return null;
+}
+
+async function processPDF(file, fromChat = false) {
+  showToast(`Processando ${file.name}...`);
+  try {
+    const b64 = await fileToBase64(file);
+    const prompt = `Você é especialista em contas de energia elétrica brasileira (EDP, CEMIG, COPEL, ENEL, CPFL, ENERGISA, Light, Elektro, Coelba).
+Analise este PDF de conta de energia e retorne SOMENTE JSON válido, sem markdown, sem texto extra:
+{"mes":"mmm/AAAA","kwh":0,"valor":0.00,"multa":0.00,"motivoMulta":"","kwhAnoPassado":null,"bandeira":"verde","vencimento":"DD/MM/AAAA","distribuidora":"nome"}
+Regras:
+- mes: formato "jan/2025"  
+- kwh: consumo em kWh (número sem unidade)
+- valor: total a pagar em reais (número)
+- multa: valor de multa/juros/mora (0 se não houver)
+- kwhAnoPassado: kWh do mesmo período do ano anterior se disponível na conta, senão null
+- bandeira: verde, amarela, vermelha1 ou vermelha2
+- vencimento: data de vencimento
+- distribuidora: nome da distribuidora (EDP, CEMIG, etc)
+Retorne SOMENTE o JSON.`;
+
+    let raw = await callGemini(prompt, b64);
+    let data = extractJSON(raw);
+
+    if (!data && state.geminiKey) {
+      // segunda tentativa
+      const prompt2 = `O texto abaixo é de uma conta de energia elétrica brasileira. Extraia os dados e retorne SOMENTE o JSON:
+{"mes":"mmm/AAAA","kwh":0,"valor":0.00,"multa":0.00,"motivoMulta":"","kwhAnoPassado":null,"bandeira":"verde","vencimento":"","distribuidora":""}
+Retorne APENAS o JSON puro.`;
+      raw = await callGemini(prompt2, b64);
+      data = extractJSON(raw);
+    }
+
+    if (!data) throw new Error('Não foi possível extrair dados. Verifique se é uma conta de energia válida.');
+
+    // normalize
+    data.kwh = parseFloat(data.kwh) || 0;
+    data.valor = parseFloat(data.valor) || 0;
+    data.multa = parseFloat(data.multa) || 0;
+    data.kwhAnoPassado = data.kwhAnoPassado != null ? parseFloat(data.kwhAnoPassado) : null;
+    data.mes = data.mes || '?/?';
+    data.fileName = file.name;
+    data.bandeira = data.bandeira || 'verde';
+
+    state.bills.push(data);
+    state.bills.sort((a,b) => parseMonthYear(a.mes) - parseMonthYear(b.mes));
+
+    hideToast();
+    updateAllViews();
+
+    if (fromChat) {
+      addChatMsg('ai', `✅ Fatura processada com sucesso!<br><br>
+        📅 <strong>${data.mes}</strong> — ${data.distribuidora || 'Distribuidora'}<br>
+        ⚡ Consumo: <strong>${data.kwh} kWh</strong><br>
+        💰 Valor: <strong>R$ ${fmtR(data.valor)}</strong>${data.multa > 0 ? `<br>⚠️ Multa: <strong class="text-error">R$ ${fmtR(data.multa)}</strong> (${data.motivoMulta})` : ''}<br>
+        🚦 Bandeira: <strong>${data.bandeira}</strong>${data.kwhAnoPassado ? `<br>📊 Ano passado: ${data.kwhAnoPassado} kWh` : ''}`);
+    }
+  } catch(err) {
+    hideToast();
+    showToast('Erro: ' + err.message, true);
+    if (fromChat) addChatMsg('ai', `❌ Erro ao processar <strong>${file.name}</strong>: ${err.message}`);
+    setTimeout(hideToast, 4000);
+  }
+}
+
+// ═══════════════════════════════════════════════════════ HELPERS
+function parseMonthYear(s) {
+  const mo={jan:0,fev:1,mar:2,abr:3,mai:4,jun:5,jul:6,ago:7,set:8,out:9,nov:10,dez:11};
+  if (!s) return 0;
+  const p = s.toLowerCase().replace(/[^\w\/]/g,'').split('/');
+  return (parseInt(p[1]||2024)*100)+(mo[p[0]]??0);
+}
+function fmtR(v) { return parseFloat(v||0).toFixed(2).replace('.',','); }
+function bandeiraColor(b) {
+  const m={verde:'text-secondary',amarela:'text-tertiary',vermelha1:'text-error',vermelha2:'text-error'};
+  return m[b]||'text-neutral-400';
+}
+function bandeiraLabel(b) {
+  const m={verde:'🟢 Verde',amarela:'🟡 Amarela',vermelha1:'🔴 Vermelha 1',vermelha2:'🔴 Vermelha 2'};
+  return m[b]||b||'—';
+}
+
+// ═══════════════════════════════════════════════════════ UPDATE ALL VIEWS
+function updateAllViews() {
+  updateDashboard();
+  updateAnalise();
+  updateHistorico();
+  updateAlertas();
+  updateChatPanel();
+}
+
+function updateDashboard() {
+  const bills = state.bills;
+  if (!bills.length) return;
+
+  document.getElementById('kpi-total').textContent = bills.length;
+  document.getElementById('kpi-period').textContent = bills.length > 1
+    ? `${bills[0].mes} → ${bills[bills.length-1].mes}`
+    : bills[0].mes;
+
+  const totalVal = bills.reduce((s,b)=>s+b.valor,0);
+  document.getElementById('kpi-total-val').textContent = fmtR(totalVal);
+
+  const avgKwh = Math.round(bills.reduce((s,b)=>s+b.kwh,0)/bills.length);
+  document.getElementById('kpi-avg-kwh').textContent = avgKwh;
+
+  // Fines
+  const fines = bills.filter(b=>b.multa>0);
+  document.getElementById('kpi-fines').textContent = fines.length;
+  document.getElementById('kpi-fines-total').textContent = `R$ ${fmtR(fines.reduce((s,b)=>s+b.multa,0))} no período`;
+
+  // MoM
+  if (bills.length >= 2) {
+    const l=bills[bills.length-1], p=bills[bills.length-2];
+    const diff=(l.kwh-p.kwh), pct=p.kwh?((diff/p.kwh)*100).toFixed(1):0;
+    const el=document.getElementById('mom-label');
+    el.textContent = `${diff>0?'+':''}${diff} kWh (${pct}%)`;
+    el.className = `font-bold ${diff>0?'text-error':'text-secondary'}`;
+    const bar=document.getElementById('mom-bar');
+    const pctAbs=Math.min(Math.abs(parseFloat(pct)),100);
+    bar.style.width=pctAbs+'%';
+    bar.style.background=diff>0?'#ffb4ab':'#4ae183';
+  }
+
+  // YoY
+  const wy=bills.filter(b=>b.kwhAnoPassado!=null);
+  if (wy.length) {
+    const l=wy[wy.length-1], diff=(l.kwh-l.kwhAnoPassado), pct=l.kwhAnoPassado?((diff/l.kwhAnoPassado)*100).toFixed(1):0;
+    const el=document.getElementById('yoy-label');
+    el.textContent=`${diff>0?'+':''}${diff} kWh (${pct}%)`;
+    el.className=`font-bold ${diff>0?'text-error':'text-secondary'}`;
+    const bar=document.getElementById('yoy-bar');
+    bar.style.width=Math.min(Math.abs(parseFloat(pct)),100)+'%';
+    bar.style.background=diff>0?'#ffb4ab':'#4ae183';
+  }
+
+  // Value delta
+  if (bills.length>=2) {
+    const l=bills[bills.length-1], p=bills[bills.length-2];
+    const diff=l.valor-p.valor, pct=p.valor?((diff/p.valor)*100).toFixed(1):0;
+    const el=document.getElementById('kpi-val-delta');
+    el.innerHTML=`<span class="material-symbols-outlined text-sm">${diff>0?'trending_up':'trending_down'}</span><span class="${diff>0?'text-error':'text-secondary'}">${diff>0?'+':''}${pct}% vs ${p.mes}</span>`;
+  }
+
+  renderBarChart();
+  renderRecentBills();
+}
+
+function renderBarChart() {
+  const bills = state.bills;
+  if (!bills.length) return;
+  const isKwh = state.showingKwh;
+  const values = bills.map(b=>isKwh?b.kwh:b.valor);
+  const maxV = Math.max(...values);
+  const container = document.getElementById('barChart');
+  container.innerHTML = '';
+
+  bills.forEach((b,i) => {
+    const v = values[i];
+    const pct = maxV>0?(v/maxV*100):0;
+    const isLast = i===bills.length-1;
+    const div = document.createElement('div');
+    div.className='flex flex-col items-center justify-end gap-2 flex-1 h-full group cursor-pointer';
+    div.innerHTML=`
+      <span class="text-[9px] font-bold ${isLast?'text-primary':'text-neutral-600'} group-hover:text-neutral-300 transition-colors">${isKwh?v:('R$'+fmtR(v))}</span>
+      <div class="w-full relative flex justify-center">
+        <div style="height:${pct}%;min-height:4px;" class="w-full rounded-t-sm transition-all duration-700 ${isLast?'bg-primary shadow-[0_0_15px_rgba(146,204,255,0.3)]':'bg-primary/25 group-hover:bg-primary/50'}"></div>
+      </div>
+      <span class="text-[9px] font-bold ${isLast?'text-neutral-200':'text-neutral-600'}">${b.mes.split('/')[0].toUpperCase()}</span>`;
+    container.appendChild(div);
+  });
+}
+
+function toggleChart() {
+  state.showingKwh = !state.showingKwh;
+  document.getElementById('toggleValBtn').textContent = state.showingKwh ? 'R$' : 'kWh';
+  renderBarChart();
+}
+
+function renderRecentBills() {
+  const bills = [...state.bills].reverse().slice(0,5);
+  const el = document.getElementById('recentBills');
+  el.innerHTML = '';
+  bills.forEach(b => {
+    const div = document.createElement('div');
+    div.className='flex items-center gap-5 py-4 border-b border-neutral-800/30 last:border-0 hover:bg-neutral-800/10 transition-colors px-3 rounded-lg';
+    div.innerHTML=`
+      <div class="w-10 h-10 rounded bg-primary/10 flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-sm">receipt</span>
+      </div>
+      <div class="flex-1">
+        <p class="text-sm font-bold">${b.mes} — ${b.distribuidora||'Distribuidora'}</p>
+        <p class="text-xs text-neutral-500">${b.kwh} kWh · Venc: ${b.vencimento||'—'}</p>
+      </div>
+      <div class="text-right">
+        <p class="font-bold text-on-surface">R$ ${fmtR(b.valor)}</p>
+        ${b.multa>0?`<p class="text-xs text-error">⚠ Multa: R$ ${fmtR(b.multa)}</p>`:'<p class="text-xs text-secondary">✓ Sem multa</p>'}
+      </div>
+      <span class="text-[10px] px-2 py-0.5 rounded font-bold ${b.multa>0?'bg-error-container text-on-error-container':'bg-secondary/10 text-secondary'}">
+        ${b.multa>0?'MULTA':'OK'}
+      </span>`;
+    el.appendChild(div);
+  });
+}
+
+function updateAnalise() {
+  const bills = state.bills;
+  if (!bills.length) return;
+
+  // Variação consumo
+  const last=bills[bills.length-1];
+  document.getElementById('analise-kwh').textContent=last.kwh;
+  document.getElementById('analise-fatura-ref').textContent=`FATURA ${last.mes.toUpperCase()}`;
+
+  if (bills.length>=2) {
+    const prev=bills[bills.length-2], diff=last.kwh-prev.kwh, pct=prev.kwh?((diff/prev.kwh)*100).toFixed(1):0;
+    const badge=document.getElementById('variacao-badge');
+    badge.className=`px-3 py-1 rounded-full flex items-center gap-1 ${diff>0?'bg-error-container/30':'bg-secondary/10'}`;
+    badge.innerHTML=`<span class="material-symbols-outlined text-xs ${diff>0?'text-error':'text-secondary'}">${diff>0?'trending_up':'trending_down'}</span><span class="${diff>0?'text-error':'text-secondary'} text-xs font-bold">${diff>0?'+':''}${pct}%</span>`;
+    document.getElementById('analise-kwh-desc').textContent=`${diff>0?'Aumento':'Redução'} de ${Math.abs(diff)} kWh em relação a ${prev.mes}`;
+  }
+
+  // Multas
+  const fines=bills.filter(b=>b.multa>0);
+  const totalFine=fines.reduce((s,b)=>s+b.multa,0);
+  document.getElementById('analise-multa-total').textContent=fmtR(totalFine);
+  const ml=document.getElementById('analise-multas-list');
+  if (fines.length) {
+    ml.innerHTML=fines.map(b=>`<div class="flex justify-between text-xs items-center p-2 rounded bg-surface-container-low">
+      <span class="text-on-surface-variant">${b.mes} — ${b.motivoMulta||'Multa'}</span>
+      <span class="font-bold text-tertiary">R$ ${fmtR(b.multa)}</span></div>`).join('');
+  } else {
+    ml.innerHTML='<p class="text-xs text-secondary">✓ Nenhuma multa detectada.</p>';
+  }
+
+  // Timeline
+  const tl=document.getElementById('analise-timeline');
+  tl.innerHTML=[...bills].reverse().slice(0,6).map(b=>`
+    <div class="flex items-center gap-3">
+      <div class="w-2 h-2 rounded-full bg-primary flex-shrink-0"></div>
+      <div class="flex-1">
+        <div class="flex justify-between">
+          <span class="text-xs font-bold">${b.mes}</span>
+          <span class="text-xs text-neutral-500">${b.kwh} kWh</span>
+        </div>
+        <div class="w-full h-1 bg-surface-container-highest rounded-full mt-1 overflow-hidden">
+          <div class="h-full bg-primary/50 rounded-full" style="width:${Math.min((b.kwh/(Math.max(...state.bills.map(x=>x.kwh))||1))*100,100)}%"></div>
+        </div>
+      </div>
+    </div>`).join('');
+
+  // YoY chart
+  renderYoYChart();
+}
+
+function renderYoYChart() {
+  const wy=state.bills.filter(b=>b.kwhAnoPassado!=null);
+  const cont=document.getElementById('yoyChart');
+  if (!wy.length) { cont.innerHTML='<div class="text-center text-neutral-600 text-sm w-full flex items-center justify-center h-full"><p class="text-xs">Dados do ano anterior não disponíveis nas faturas</p></div>'; return; }
+  const maxV=Math.max(...wy.flatMap(b=>[b.kwh,b.kwhAnoPassado||0]));
+  cont.innerHTML='';
+  wy.forEach(b=>{
+    const div=document.createElement('div');
+    div.className='flex-1 flex flex-col justify-end gap-1 h-full group';
+    const pCur=maxV>0?(b.kwh/maxV*100):0, pPrev=maxV>0?((b.kwhAnoPassado||0)/maxV*100):0;
+    div.innerHTML=`
+      <div class="relative w-full h-full flex items-end justify-center gap-1">
+        <div style="height:${pPrev}%;min-height:2px" class="w-full bg-outline-variant/30 rounded-t-sm group-hover:bg-outline-variant/50 transition-all"></div>
+        <div style="height:${pCur}%;min-height:2px" class="w-full bg-primary/80 rounded-t-sm group-hover:bg-primary shadow-[0_0_15px_rgba(52,152,219,0.3)] transition-all"></div>
+      </div>
+      <span class="text-[10px] text-on-surface-variant text-center mt-4">${b.mes.split('/')[0].toUpperCase()}</span>`;
+    cont.appendChild(div);
+  });
+}
+
+function updateHistorico() {
+  const tbody=document.getElementById('historicoBody');
+  if (!state.bills.length) return;
+  tbody.innerHTML=[...state.bills].reverse().map((b,i,arr)=>{
+    const prev=arr[i+1];
+    let momHtml='<span class="text-neutral-600">—</span>';
+    if (prev) {
+      const d=b.kwh-prev.kwh, p=prev.kwh?((d/prev.kwh)*100).toFixed(1):0;
+      momHtml=`<div class="flex items-center gap-1 ${d>0?'text-error':'text-secondary'}"><span class="material-symbols-outlined text-sm">${d>0?'trending_up':'trending_down'}</span><span class="font-bold">${d>0?'+':''}${p}%</span></div>`;
+    }
+    let yoyHtml='<span class="text-neutral-600">—</span>';
+    if (b.kwhAnoPassado) {
+      const d=b.kwh-b.kwhAnoPassado, p=b.kwhAnoPassado?((d/b.kwhAnoPassado)*100).toFixed(1):0;
+      yoyHtml=`<div class="flex items-center gap-1 ${d>0?'text-error':'text-secondary'}"><span class="font-bold">${d>0?'+':''}${p}%</span></div>`;
+    }
+    return `<tr class="hover:bg-surface-container-highest/30 transition-colors group">
+      <td class="px-8 py-5 font-headline font-bold text-lg">${b.mes}</td>
+      <td class="px-8 py-5"><div class="flex items-center gap-2"><span class="text-xl font-headline">${b.kwh}</span><span class="text-[10px] text-on-surface-variant">kWh</span></div></td>
+      <td class="px-8 py-5">${momHtml}</td>
+      <td class="px-8 py-5">${yoyHtml}</td>
+      <td class="px-8 py-5 text-right font-bold font-headline">${fmtR(b.valor)}</td>
+      <td class="px-8 py-5">${b.multa>0?`<span class="text-error font-bold text-sm">R$ ${fmtR(b.multa)}</span>`:'<span class="text-secondary text-sm">—</span>'}</td>
+      <td class="px-8 py-5"><span class="text-xs font-bold ${bandeiraColor(b.bandeira)}">${bandeiraLabel(b.bandeira)}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateAlertas() {
+  const fines=state.bills.filter(b=>b.multa>0);
+  const el=document.getElementById('alertsContent');
+  if (!fines.length) {
+    el.innerHTML=`<div class="bg-surface-container-low rounded-xl p-12 text-center">
+      <span class="material-symbols-outlined text-4xl block mb-3 text-secondary">check_circle</span>
+      <p class="text-sm text-secondary font-bold">Nenhuma multa detectada!</p>
+      <p class="text-xs text-neutral-600 mt-1">${state.bills.length} fatura(s) analisada(s) sem irregularidades.</p>
+    </div>`;
+    return;
+  }
+  el.innerHTML=`
+    <div class="bg-error-container/10 border border-error/20 rounded-xl p-5 mb-6 flex items-center gap-4">
+      <span class="material-symbols-outlined text-error text-3xl">warning</span>
+      <div>
+        <h3 class="font-bold text-error">${fines.length} fatura(s) com multas ou juros</h3>
+        <p class="text-xs text-neutral-400">Total: R$ ${fmtR(fines.reduce((s,b)=>s+b.multa,0))}</p>
+      </div>
+    </div>
+    <div class="space-y-4">
+      ${fines.map(b=>`
+        <div class="bg-surface-container-low rounded-xl p-6 border border-error/10 flex items-start gap-5">
+          <div class="w-12 h-12 rounded-xl bg-error/10 flex items-center justify-center">
+            <span class="material-symbols-outlined text-error filled-icon">receipt_long</span>
+          </div>
+          <div class="flex-1">
+            <div class="flex justify-between items-start">
+              <div>
+                <h4 class="font-bold font-headline text-lg">${b.mes}</h4>
+                <p class="text-xs text-neutral-500">${b.distribuidora||'Distribuidora'} · ${b.fileName||''}</p>
+              </div>
+              <span class="text-2xl font-bold font-headline text-error">R$ ${fmtR(b.multa)}</span>
+            </div>
+            <div class="mt-3 p-3 bg-surface-container rounded-lg">
+              <p class="text-xs text-on-surface-variant"><span class="font-bold">Motivo:</span> ${b.motivoMulta||'Multa/juros não especificados'}</p>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function updateChatPanel() {
+  const list=document.getElementById('chatBillList');
+  if (!state.bills.length) { list.innerHTML='<p class="text-xs text-neutral-600 py-2 text-center">Nenhuma fatura ainda</p>'; return; }
+  list.innerHTML=state.bills.map(b=>`
+    <div class="flex items-center gap-2 py-2 border-b border-outline-variant/10 last:border-0">
+      <span class="w-1.5 h-1.5 rounded-full ${b.multa>0?'bg-error':'bg-secondary'} flex-shrink-0"></span>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs font-bold text-on-surface">${b.mes}</p>
+        <p class="text-[10px] text-neutral-600">${b.kwh} kWh · R$ ${fmtR(b.valor)}</p>
+      </div>
+    </div>`).join('');
+
+  const sum=document.getElementById('chatSummary');
+  const totalV=state.bills.reduce((s,b)=>s+b.valor,0);
+  const avgK=Math.round(state.bills.reduce((s,b)=>s+b.kwh,0)/state.bills.length);
+  const fines=state.bills.filter(b=>b.multa>0);
+  sum.innerHTML=`
+    <div class="flex justify-between text-xs"><span class="text-neutral-500">Faturas</span><span class="font-bold">${state.bills.length}</span></div>
+    <div class="flex justify-between text-xs"><span class="text-neutral-500">Total pago</span><span class="font-bold">R$ ${fmtR(totalV)}</span></div>
+    <div class="flex justify-between text-xs"><span class="text-neutral-500">Média kWh</span><span class="font-bold">${avgK} kWh</span></div>
+    <div class="flex justify-between text-xs"><span class="text-neutral-500">Multas</span><span class="font-bold ${fines.length?'text-error':'text-secondary'}">${fines.length} fatura(s)</span></div>`;
+}
+
+// ═══════════════════════════════════════════════════════ CHAT
+function addChatMsg(role, html) {
+  const c=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  const isUser=role==='user';
+  div.className=`flex gap-4 items-start msg-enter ${isUser?'flex-row-reverse max-w-[85%] ml-auto':'max-w-[85%]'}`;
+  div.innerHTML=`
+    <div class="w-9 h-9 rounded-lg ${isUser?'bg-primary-container':'bg-surface-container-highest'} flex items-center justify-center shrink-0">
+      <span class="material-symbols-outlined ${isUser?'text-on-primary-container':'text-secondary'} filled-icon text-sm">${isUser?'person':'auto_awesome'}</span>
+    </div>
+    <div class="${isUser?'bg-primary-container/10 border border-primary-container/20 rounded-xl rounded-tr-none':'bg-surface-container-low rounded-xl rounded-tl-none'} p-5">
+      <p class="text-on-surface text-sm leading-relaxed">${html}</p>
+    </div>`;
+  c.appendChild(div);
+  c.scrollTop=c.scrollHeight;
+}
+
+async function sendChat() {
+  const input=document.getElementById('chatInput');
+  const txt=input.value.trim();
+  if (!txt) return;
+  input.value='';
+  addChatMsg('user', txt);
+
+  document.getElementById('typingIndicator').classList.remove('hidden');
+  document.getElementById('chatMessages').scrollTop=99999;
+
+  const ctx=state.bills.length
+    ? `Dados das faturas analisadas: ${JSON.stringify(state.bills)}`
+    : 'Nenhuma fatura importada ainda.';
+
+  const systemPrompt=`Você é IFES AI, assistente especialista em contas de energia elétrica brasileira, especialista em contas EDP.
+Seja direto, útil e use dados reais quando disponíveis. Responda em português.
+${ctx}`;
+
+  try {
+    const prompt=`${systemPrompt}\n\nPergunta do usuário: ${txt}`;
+    const reply=await callGemini(prompt);
+    document.getElementById('typingIndicator').classList.add('hidden');
+    addChatMsg('ai', reply.replace(/\n\n/g,'<br><br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>'));
+  } catch(err) {
+    document.getElementById('typingIndicator').classList.add('hidden');
+    addChatMsg('ai', `❌ Erro: ${err.message}`);
+  }
+}
+
+function quickPrompt(txt) {
+  document.getElementById('chatInput').value=txt;
+  sendChat();
+}
+
+function clearChat() {
+  state.chatHistory=[];
+  const c=document.getElementById('chatMessages');
+  c.innerHTML=`<div class="flex gap-4 items-start max-w-[85%] msg-enter">
+    <div class="w-9 h-9 rounded-lg bg-surface-container-highest flex items-center justify-center shrink-0">
+      <span class="material-symbols-outlined text-secondary filled-icon text-sm">auto_awesome</span>
+    </div>
+    <div class="bg-surface-container-low p-5 rounded-xl rounded-tl-none">
+      <p class="text-on-surface text-sm leading-relaxed">Chat limpo! Como posso ajudar com suas contas de energia?</p>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════ INSIGHT AI
+async function generateInsight() {
+  if (!state.bills.length) { alert('Importe faturas primeiro!'); return; }
+  const btn=document.querySelector('[onclick="generateInsight()"]');
+  btn.disabled=true; btn.textContent='Analisando...';
+  document.getElementById('insight-title').textContent='Gerando análise com Gemini...';
+  document.getElementById('insight-text').textContent='Aguarde...';
+
+  try {
+    const prompt=`Analise estes dados de contas de energia elétrica brasileira e gere um insight executivo com:
+1. Principal tendência detectada
+2. Maior risco ou problema identificado  
+3. Recomendação mais impactante de economia
+Seja conciso e use dados concretos.
+Dados: ${JSON.stringify(state.bills)}
+Formato da resposta:
+TITULO: [título do insight em 8 palavras max]
+TEXTO: [recomendação em 2-3 frases]`;
+
+    const raw=await callGemini(prompt);
+    const tLine=raw.match(/TITULO:\s*(.+)/i);
+    const txLine=raw.match(/TEXTO:\s*([\s\S]+)/i);
+    document.getElementById('insight-title').textContent=tLine?tLine[1].trim():'Análise Concluída';
+    document.getElementById('insight-text').textContent=txLine?txLine[1].trim():raw;
+  } catch(err) {
+    document.getElementById('insight-title').textContent='Erro na análise';
+    document.getElementById('insight-text').textContent=err.message;
+  }
+  btn.disabled=false; btn.innerHTML='<span class="material-symbols-outlined text-sm">auto_fix_high</span> Regerar';
+}
+
+// ═══════════════════════════════════════════════════════ EXPORT
+function exportCSV() {
+  if (!state.bills.length) { alert('Nenhuma fatura para exportar.'); return; }
+  const headers=['Mês','kWh','Valor R$','Multa R$','Motivo Multa','kWh Ano Passado','Bandeira','Vencimento','Distribuidora'];
+  const rows=state.bills.map(b=>[b.mes,b.kwh,b.valor,b.multa,b.motivoMulta||'',b.kwhAnoPassado||'',b.bandeira,b.vencimento||'',b.distribuidora||'']);
+  const csv=[headers,...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='luminous-faturas.csv';
+  a.click();
+}
+
+// ═══════════════════════════════════════════════════════ TOAST
+function showToast(msg, isError=false) {
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.style.display='block';
+  if (isError) t.querySelector('div').style.borderColor='rgba(255,180,171,0.3)';
+}
+function hideToast() { document.getElementById('toast').style.display='none'; }
+</script>
+</body>
+</html>
